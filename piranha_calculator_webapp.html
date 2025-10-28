@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Piranha Waterline Calculator</title>
+  <style>
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;background:#f6f9fc;color:#0f172a}
+    .wrap{max-width:980px;margin:28px auto;padding:20px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.08)}
+    h1{font-size:20px;margin:0 0 10px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    label{display:block;font-size:12px;color:#334155;margin-bottom:6px}
+    input,select{width:100%;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px}
+    .full{grid-column:1/-1}
+    .result{background:#0f172a;color:#fff;padding:12px;border-radius:8px}
+    .bold{font-weight:600}
+    .small{font-size:13px;color:#64748b}
+    .btn{display:inline-block;padding:8px 12px;background:#0ea5a4;color:#fff;border-radius:8px;border:none;cursor:pointer}
+    .note{font-size:12px;color:#334155;margin-top:8px}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{border:1px solid #e2e8f0;padding:6px;text-align:left;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Piranha Waterline Calculator (HTML port of your spreadsheet)</h1>
+    <div class="small">Implements the pressure-drop worksheet: equivalent lengths, friction factors (psi/ft), elevation loss and total loss. Values and tables are taken from the Piranha technical document.</div>
+
+    <div style="height:12px"></div>
+
+    <div class="grid">
+      <div>
+        <label>Available flowing water pressure (psi)</label>
+        <input id="availablePressure" type="number" value="45" step="any">
+      </div>
+      <div>
+        <label>Minimum required pressure at valve (psi)</label>
+        <input id="minRequiredPressure" type="number" value="33" step="any">
+      </div>
+
+      <div>
+        <label>System type / No. of tanks</label>
+        <select id="numTanks">
+          <option value="1">1 (10 gpm / 37.9 Lpm per tank)</option>
+          <option value="2">2 (20 gpm total)</option>
+          <option value="3">3 (30 gpm total)</option>
+        </select>
+      </div>
+      <div>
+        <label>Pipe/Tube size</label>
+        <select id="pipeSize">
+          <option value="0.75">3/4 in.</option>
+          <option value="1">1 in.</option>
+          <option value="1.25">1 1/4 in.</option>
+          <option value="1.5">1 1/2 in.</option>
+          <option value="2">2 in.</option>
+        </select>
+      </div>
+
+      <div class="full">
+        <label>Units</label>
+        <select id="units"><option value="ft">Feet (psi/ft)</option><option value="m">Meters (bar/m)</option></select>
+      </div>
+
+      <div class="full" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div>
+          <label>M1 to T1: linear length (pipe center-to-center) <span class="small">(exclude tees to later valves)</span></label>
+          <input id="m1t1_linear" type="number" value="8" step="any">
+        </div>
+        <div>
+          <label>M1 to T1: equivalent fittings length (sum of elbows/tees etc.)</label>
+          <input id="m1t1_fittings" type="number" value="9" step="any">
+        </div>
+      </div>
+
+      <!-- Valve-specific blocks -->
+      <div class="full">
+        <h3 style="margin:8px 0">Valve paths (T1 to Valve)</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <div>
+            <label>T1 to V1: linear length</label>
+            <input id="t1_v1_linear" type="number" value="1" step="any">
+          </div>
+          <div>
+            <label>T1 to V1: fittings</label>
+            <input id="t1_v1_fittings" type="number" value="5" step="any">
+          </div>
+          <div>
+            <label>V1 elevation relative to M1 (ft, rise + / drop -)</label>
+            <input id="v1_elev" type="number" value="1" step="any">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">
+          <div>
+            <label>T1 to V2: linear length</label>
+            <input id="t1_v2_linear" type="number" value="3" step="any">
+          </div>
+          <div>
+            <label>T1 to V2: fittings</label>
+            <input id="t1_v2_fittings" type="number" value="5" step="any">
+          </div>
+          <div>
+            <label>V2 elevation relative to M1 (ft)</label>
+            <input id="v2_elev" type="number" value="3" step="any">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">
+          <div>
+            <label>T1 to V3: linear length</label>
+            <input id="t1_v3_linear" type="number" value="6" step="any">
+          </div>
+          <div>
+            <label>T1 to V3: fittings</label>
+            <input id="t1_v3_fittings" type="number" value="6" step="any">
+          </div>
+          <div>
+            <label>V3 elevation relative to M1 (ft)</label>
+            <input id="v3_elev" type="number" value="1" step="any">
+          </div>
+        </div>
+      </div>
+
+      <div class="full">
+        <button class="btn" id="calcBtn">Calculate</button>
+        <button class="btn" id="resetBtn" style="background:#64748b;margin-left:8px">Reset</button>
+        <div class="note">Values for friction factors and equivalent fittings are from the PIRANHA technical bulletin (pressure-drop worksheet). See note below. Values marked with * may be marginal — exercise caution and confirm flowing pressure at connection if using those values.</div>
+      </div>
+
+      <div class="full">
+        <div class="result" id="results">
+          <div><span class="bold">Maximum allowable pressure drop:</span> <span id="allowable">—</span> psi</div>
+          <div style="margin-top:8px"><span class="bold">Per-path results (total equiv ft → friction loss → elevation loss → total):</span></div>
+          <div id="paths">—</div>
+          <div style="margin-top:8px" id="decision"></div>
+        </div>
+      </div>
+
+      <div class="full">
+        <h3>Reference Tables (from PIRANHA doc)</h3>
+        <table>
+          <thead><tr><th>No. of Tanks</th><th>3/4"</th><th>1"</th><th>1 1/4"</th><th>1 1/2"</th><th>2"</th></tr></thead>
+          <tbody>
+            <tr><td>Schedule 40 (psi/ft) - 1 tank</td><td>0.100</td><td>0.030</td><td>0.008</td><td>0.004</td><td>0.001</td></tr>
+            <tr><td>Schedule 40 (psi/ft) - 2 tanks</td><td>0.376*</td><td>0.109</td><td>0.028</td><td>0.013</td><td>0.004</td></tr>
+            <tr><td>Schedule 40 (psi/ft) - 3 tanks</td><td>—</td><td>0.238*</td><td>0.059</td><td>0.027</td><td>0.008</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <div style="height:8px"></div>
+    <div class="small">Source: PIRANHA technical manual — Pressure Drop Worksheet and tables. </div>
+
+  </div>
+
+<script>
+// Pressure-drop lookup table (psi per foot) from PIRANHA doc (Schedule 40 / tube sizes). Values taken from the provided PDF reference.
+const frictionTable = {
+  "1": { // 1 tank
+    "0.75": 0.100, "1":0.030, "1.25":0.008, "1.5":0.004, "2":0.001
+  },
+  "2": {
+    "0.75": 0.376, "1":0.109, "1.25":0.028, "1.5":0.013, "2":0.004
+  },
+  "3": {
+    "0.75": null, "1":0.238, "1.25":0.059, "1.5":0.027, "2":0.008
+  }
+};
+
+function getVal(id){return parseFloat(document.getElementById(id).value) || 0}
+
+function formatNum(n){return (Math.round(n*100)/100).toFixed(2)}
+
+function calculate(){
+  const avail = getVal('availablePressure')
+  const minReq = getVal('minRequiredPressure')
+  const allowable = avail - minReq
+  document.getElementById('allowable').textContent = formatNum(allowable)
+
+  const tanks = document.getElementById('numTanks').value
+  const pipe = document.getElementById('pipeSize').value
+  const unit = document.getElementById('units').value
+
+  // M1->T1
+  const m1_linear = getVal('m1t1_linear')
+  const m1_fittings = getVal('m1t1_fittings')
+  const m1_total = m1_linear + m1_fittings
+
+  const valves = []
+  // V1
+  const t1_v1 = getVal('t1_v1_linear') + getVal('t1_v1_fittings') + m1_total
+  const v1_elev = getVal('v1_elev')
+  valves.push({name:'V1', eqLength:t1_v1, elev:v1_elev, flowPortion:10})
+  // V2
+  const t1_v2 = getVal('t1_v2_linear') + getVal('t1_v2_fittings') + m1_total
+  const v2_elev = getVal('v2_elev')
+  valves.push({name:'V2', eqLength:t1_v2, elev:v2_elev, flowPortion:10})
+  // V3
+  const t1_v3 = getVal('t1_v3_linear') + getVal('t1_v3_fittings') + m1_total
+  const v3_elev = getVal('v3_elev')
+  valves.push({name:'V3', eqLength:t1_v3, elev:v3_elev, flowPortion:10})
+
+  // friction factor (psi/ft) for selected tanks & pipe
+  const factor = frictionTable[tanks] && frictionTable[tanks][pipe]
+  const pathsEl = document.getElementById('paths')
+  pathsEl.innerHTML = ''
+
+  let worst = {name:null,total:-Infinity}
+  valves.forEach(v=>{
+    let frictionLoss = factor !== null && factor !== undefined ? v.eqLength * factor : NaN
+    // elevation loss: (elevation difference between M1 and valve) * 0.43 psi/ft
+    // In the worksheet PDF, they compute "rise - drop" etc. Here user provides elevation relative to M1.
+    const elevLoss = v.elev * 0.43
+    const total = (isNaN(frictionLoss) ? 0 : frictionLoss) + elevLoss
+    if(total > worst.total) worst = {name:v.name,total:total}
+
+    const row = document.createElement('div')
+    row.innerHTML = `<div><span class="bold">${v.name}:</span> ${v.eqLength} ft equiv → friction ${isNaN(frictionLoss)?'N/A':formatNum(frictionLoss)+' psi'} → elevation ${formatNum(elevLoss)} psi → <span class="bold">total ${formatNum(total)} psi</span></div>`
+    pathsEl.appendChild(row)
+  })
+
+  const decisionEl = document.getElementById('decision')
+  if(worst.total <= allowable){
+    decisionEl.innerHTML = `<div style="color:#bbf7d0">OK — worst path (${worst.name}) total loss ${formatNum(worst.total)} psi ≤ allowable ${formatNum(allowable)} psi</div>`
+  } else {
+    decisionEl.innerHTML = `<div style="color:#fecaca">TOO HIGH — worst path (${worst.name}) total loss ${formatNum(worst.total)} psi > allowable ${formatNum(allowable)} psi. Use a larger pipe/tube size and re-check.</div>`
+  }
+}
+
+document.getElementById('calcBtn').addEventListener('click',calculate)
+document.getElementById('resetBtn').addEventListener('click',()=>location.reload())
+
+// initial calc
+calculate()
+</script>
+</body>
+</html>
